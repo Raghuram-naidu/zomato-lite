@@ -4,14 +4,14 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 
-type Review = { id: number; rating: number; comment: string; reviewerUsername: string | null; createdAt: string };
+type Review = { id: number; rating: number; comment: string; reviewerUsername: string | null; userId: number | null; createdAt: string };
 type MenuItem = { id: number; name: string; category: string; subcategory: string; price: number; isVeg: boolean };
 type Restaurant = {
   name: string; cuisine: string; area: string; imagePath: string; averageRating: number | null;
   totalReviews: number; latestReview: Review | null; reviews: Review[]; menuItems: MenuItem[];
 };
 
-function ReviewItem({ review, onChange }: { review: Review; onChange: () => void }) {
+function ReviewItem({ review, onChange, canManage }: { review: Review; onChange: () => void; canManage: boolean }) {
   const [editing, setEditing] = useState(false);
   const [rating, setRating] = useState(review.rating);
   const [comment, setComment] = useState(review.comment);
@@ -41,8 +41,8 @@ function ReviewItem({ review, onChange }: { review: Review; onChange: () => void
   return <article className="review-item">
     <div className="review-item-top"><span className="review-author">@{review.reviewerUsername || 'diner'}</span><time dateTime={review.createdAt}>{new Date(review.createdAt).toLocaleDateString()}</time></div>
     <div className="review-rating-row"><span className="review-stars" aria-label={`${review.rating} out of 5 stars`}>{'★'.repeat(review.rating)}<span className="empty-stars">{'☆'.repeat(5 - review.rating)}</span></span></div>
-    {editing ? <div className="review-edit"><div className="star-options compact-stars">{[1, 2, 3, 4, 5].map((n) => <button key={n} type="button" className={`star-choice${rating >= n ? ' selected' : ''}`} aria-label={`${n} stars`} onClick={() => setRating(n)}>★</button>)}</div><textarea aria-label="Edit review comment" rows={3} value={comment} onChange={(event) => setComment(event.target.value)} /><div className="review-actions"><button type="button" className="small-action primary" disabled={busy || !comment.trim()} onClick={save}>{busy ? 'Saving…' : 'Save changes'}</button><button type="button" className="small-action" onClick={() => { setEditing(false); setComment(review.comment); setRating(review.rating); }}>Cancel</button></div></div>
-      : <><p>{review.comment}</p><div className="review-actions"><button type="button" className="small-action" disabled={busy} onClick={() => setEditing(true)}>Edit</button><button type="button" className="small-action delete-action" disabled={busy} onClick={remove}>Delete</button></div></>}
+    {canManage && editing ? <div className="review-edit"><div className="star-options compact-stars">{[1, 2, 3, 4, 5].map((n) => <button key={n} type="button" className={`star-choice${rating >= n ? ' selected' : ''}`} aria-label={`${n} stars`} onClick={() => setRating(n)}>★</button>)}</div><textarea aria-label="Edit review comment" rows={3} value={comment} onChange={(event) => setComment(event.target.value)} /><div className="review-actions"><button type="button" className="small-action primary" disabled={busy || !comment.trim()} onClick={save}>{busy ? 'Saving…' : 'Save changes'}</button><button type="button" className="small-action" onClick={() => { setEditing(false); setComment(review.comment); setRating(review.rating); }}>Cancel</button></div></div>
+      : <><p>{review.comment}</p>{canManage && <div className="review-actions"><button type="button" className="small-action" disabled={busy} onClick={() => setEditing(true)}>Edit</button><button type="button" className="small-action delete-action" disabled={busy} onClick={remove}>Delete</button></div>}</>}
     {error && <p className="notice" role="alert">{error}</p>}
   </article>;
 }
@@ -50,11 +50,18 @@ function ReviewItem({ review, onChange }: { review: Review; onChange: () => void
 export default function RestaurantPage({ restaurantId }: { restaurantId: string }) {
   const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
   const [error, setError] = useState('');
+  const [currentUserId, setCurrentUserId] = useState<number | null>(null);
   const load = useCallback(() => {
-    fetch(`/api/restaurants/${encodeURIComponent(restaurantId)}`).then(async (response) => {
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error);
-      setRestaurant(result as Restaurant);
+    Promise.all([
+      fetch(`/api/restaurants/${encodeURIComponent(restaurantId)}`).then(async (response) => {
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error);
+        return result as Restaurant;
+      }),
+      fetch('/api/auth/session').then((response) => response.json()).catch(() => ({ user: null })),
+    ]).then(([result, session]) => {
+      setRestaurant(result);
+      setCurrentUserId(session.user?.id ? Number(session.user.id) : null);
     }).catch((reason: unknown) => setError(reason instanceof Error ? reason.message : 'Could not load the restaurant.'));
   }, [restaurantId]);
   useEffect(() => { load(); }, [load]);
@@ -69,7 +76,7 @@ export default function RestaurantPage({ restaurantId }: { restaurantId: string 
       <section className="food-gallery" aria-label={`Food at ${restaurant.name}`}><figure className="food-photo food-photo-main"><Image src={restaurant.imagePath} alt={`${restaurant.cuisine} food at ${restaurant.name}`} width={1536} height={1024} priority sizes="(max-width: 700px) 100vw, 560px" /><figcaption>{restaurant.name} · {restaurant.cuisine}</figcaption></figure></section>
       <section className="rating-block" aria-label="Restaurant rating"><span className="rating-value">{restaurant.averageRating ?? '—'}</span><span className="rating-star" aria-hidden="true">★</span><span className="review-count">{restaurant.totalReviews} {restaurant.totalReviews === 1 ? 'review' : 'reviews'}</span></section>
       <section className="restaurant-menu"><div className="section-heading"><div><p className="eyebrow">Made for your next bite</p><h2>Menu highlights</h2></div><span>{restaurant.menuItems.length} items</span></div><div className="detail-menu-list">{restaurant.menuItems.map((item) => <article className="detail-menu-item" key={item.id}><span className={`diet-box ${item.isVeg ? 'veg' : 'non-veg'}`} aria-label={item.isVeg ? 'Vegetarian' : 'Non-vegetarian'}><span /></span><div className="detail-menu-copy"><h3>{item.name}</h3><p>{item.category} · {item.subcategory}</p></div><strong>₹{item.price}</strong></article>)}</div></section>
-      {reviews.length ? <section className="older-section"><h2>Reviews</h2><div className="review-list">{reviews.map((review) => <ReviewItem key={review.id} review={review} onChange={load} />)}</div></section> : <section className="empty-state"><h2>Be the first to leave a review</h2><p>Your experience can help someone decide what to order.</p></section>}
+      {reviews.length ? <section className="older-section"><h2>Reviews</h2><div className="review-list">{reviews.map((review) => <ReviewItem key={review.id} review={review} onChange={load} canManage={currentUserId !== null && review.userId !== null && Number(review.userId) === currentUserId} />)}</div></section> : <section className="empty-state"><h2>Be the first to leave a review</h2><p>Your experience can help someone decide what to order.</p></section>}
       <Link className="button button-link" href={`/review/${restaurantId}`}>Write a review <span aria-hidden="true">↗</span></Link>
     </main><footer className="site-footer">Good food. Honest reviews. Close to home.</footer>
   </div>;

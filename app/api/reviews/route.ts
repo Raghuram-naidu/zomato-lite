@@ -40,8 +40,8 @@ export async function POST(request: Request) {
   }
 
   const inserted = await sql`
-    INSERT INTO reviews (restaurant_id, rating, comment, reviewer_username)
-    VALUES (${id}, ${Number(rating)}, ${comment.trim()}, ${user.username})
+    INSERT INTO reviews (restaurant_id, rating, comment, reviewer_username, user_id)
+    VALUES (${id}, ${Number(rating)}, ${comment.trim()}, ${user.username}, ${Number(user.id)})
     RETURNING id
   `;
 

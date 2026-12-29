@@ -27,12 +27,12 @@ export async function GET(_request: Request, context: RouteContext) {
     FROM reviews WHERE restaurant_id = ${restaurantId}
   `;
   const latestRows = await sql`
-    SELECT id, rating, comment, reviewer_username AS "reviewerUsername", created_at AS "createdAt"
+    SELECT id, rating, comment, reviewer_username AS "reviewerUsername", user_id AS "userId", created_at AS "createdAt"
     FROM reviews WHERE restaurant_id = ${restaurantId}
     ORDER BY created_at DESC, id DESC LIMIT 1
   `;
   const olderReviews = await sql`
-    SELECT id, rating, comment, reviewer_username AS "reviewerUsername", created_at AS "createdAt"
+    SELECT id, rating, comment, reviewer_username AS "reviewerUsername", user_id AS "userId", created_at AS "createdAt"
     FROM reviews WHERE restaurant_id = ${restaurantId}
     ORDER BY created_at DESC, id DESC OFFSET 1
   `;
