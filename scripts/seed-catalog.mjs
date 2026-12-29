@@ -93,29 +93,53 @@ const reviews = [
 const reviewerNames = ['Aarav S.', 'Meera K.', 'Kabir M.', 'Riya P.', 'Dev A.', 'Ananya R.', 'Ishaan D.', 'Simran J.', 'Arjun B.', 'Tara N.'];
 const imageCounts = { biryani: 81, burger: 87, 'butter-chicken': 22, dessert: 36, dosa: 83, idly: 77, pasta: 34, pizza: 95, rice: 35, samosa: 22 };
 const imageIndexes = Object.fromEntries(Object.keys(imageCounts).map((category) => [category, 0]));
-const fallbackImageCategories = ['biryani', 'dosa', 'idly', 'rice', 'samosa', 'butter-chicken', 'burger', 'pasta', 'pizza', 'dessert'];
+const imageFallbacks = {
+  biryani: ['biryani', 'rice', 'butter-chicken'],
+  dosa: ['dosa', 'idly', 'rice'],
+  idly: ['idly', 'dosa', 'rice'],
+  samosa: ['samosa', 'rice', 'biryani'],
+  'butter-chicken': ['butter-chicken', 'biryani', 'rice'],
+  dessert: ['dessert', 'rice'],
+  rice: ['rice', 'biryani', 'butter-chicken'],
+};
 function preferredImageCategory(name, cuisine) {
   const value = `${name} ${cuisine}`.toLowerCase();
-  if (/biryani|basmati|dum|handi|mughlai/.test(value)) return 'biryani';
-  if (/dosa|sambar|south indian|filter coffee|idli/.test(value)) return /idli/.test(value) ? 'idly' : 'dosa';
-  if (/samosa|chaat|kulcha|paratha|punjabi|street food|naan|bread|tandoor|tikka/.test(value)) return 'samosa';
+  if (/burrito|wrap/.test(value)) return 'burger';
+  if (/biryani|basmati|dum/.test(value)) return 'biryani';
+  if (/dosa/.test(value)) return 'dosa';
+  if (/idli|sambar/.test(value)) return 'idly';
+  if (/chaat|dahi bhalla|samosa/.test(value)) return 'samosa';
+  if (/paneer tikka|chicken tikka|tandoori|curry|paneer butter/.test(value)) return 'butter-chicken';
+  if (/kulcha|naan|paratha|sheermal/.test(value)) return 'samosa';
+  if (/chai|chaas|coffee/.test(value)) return 'dessert';
+  if (/dal makhani|thali|rice/.test(value)) return 'rice';
+  if (/mughlai|handi/.test(value)) return 'biryani';
+  if (/street food/.test(value)) return 'samosa';
+  if (/south indian/.test(value)) return 'dosa';
+  if (/punjabi/.test(value)) return 'samosa';
+  if (/north indian/.test(value)) return 'butter-chicken';
   if (/pasta/.test(value)) return 'pasta';
   if (/burger/.test(value)) return 'burger';
   if (/pizza/.test(value)) return 'pizza';
-  if (/sweet|dessert|chai|chaas|coffee/.test(value)) return 'dessert';
-  if (/chicken/.test(value)) return 'butter-chicken';
-  if (/rice|thali/.test(value)) return 'rice';
+  if (/indian/.test(value)) return 'rice';
   return 'biryani';
 }
 function uniqueFoodPhoto(name, cuisine) {
   const preferred = preferredImageCategory(name, cuisine);
-  for (const category of [preferred, ...fallbackImageCategories.filter((item) => item !== preferred)]) {
+  for (const category of imageFallbacks[preferred] ?? [preferred]) {
     if (imageIndexes[category] < imageCounts[category]) {
       imageIndexes[category] += 1;
       return `https://raw.githubusercontent.com/surhud004/Foodish/main/public/assets/images/${category}/${category}${imageIndexes[category]}.jpg`;
     }
   }
   throw new Error('The unique food photo catalog is full.');
+}
+function uniqueRestaurantPhoto(name, cuisine, signatureDish) {
+  const restaurantName = name.toLowerCase();
+  const photoSubject = /burrito|wrap|biryani|dosa|idli|chaat|kulcha|naan|paratha|tikka|tandoor|thali|coffee|chai|curry|handi/.test(restaurantName)
+    ? name
+    : signatureDish;
+  return uniqueFoodPhoto(photoSubject, cuisine);
 }
 const dishReviews = [
   ['Aarav S.', 5, 'Beautifully seasoned and cooked just right.'],
@@ -137,7 +161,7 @@ const originals = [
 
 for (const [id, cuisine] of originals) {
   const [originalRestaurant] = await sql`SELECT name, area FROM restaurants WHERE id = ${id}`;
-  const restaurantPhoto = uniqueFoodPhoto(originalRestaurant?.name ?? cuisine, cuisine);
+  const restaurantPhoto = uniqueRestaurantPhoto(originalRestaurant?.name ?? cuisine, cuisine, dishes[cuisine][0][0]);
   await sql`UPDATE restaurants SET image_path = ${restaurantPhoto} WHERE id = ${id}`;
   for (const [itemName, category, subcategory, price, isVeg] of dishes[cuisine]) {
     const itemPhoto = uniqueFoodPhoto(itemName, cuisine);
@@ -153,7 +177,7 @@ for (const [id, cuisine] of originals) {
 for (let i = 0; i < definitions.length; i += 1) {
   const [name, cuisine, area] = definitions[i];
   const id = i + 8;
-  const imagePath = uniqueFoodPhoto(name, cuisine);
+  const imagePath = uniqueRestaurantPhoto(name, cuisine, dishes[cuisine][0][0]);
   await sql`
     INSERT INTO restaurants (id, name, cuisine, area, image_path)
     VALUES (${id}, ${name}, ${cuisine}, ${area}, ${imagePath})
