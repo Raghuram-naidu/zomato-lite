@@ -37,8 +37,15 @@ export async function GET(_request: Request, context: RouteContext) {
     ORDER BY created_at DESC, id DESC OFFSET 1
   `;
   const menuItems = await sql`
-    SELECT id, name, category, subcategory, price, is_veg AS "isVeg"
+    SELECT id, name, category, subcategory, price, is_veg AS "isVeg", image_path AS "imagePath",
+      COALESCE((SELECT json_agg(json_build_object('id', mr.id, 'reviewerUsername', mr.reviewer_username,
+        'rating', mr.rating, 'comment', mr.comment, 'createdAt', mr.created_at) ORDER BY mr.id)
+        FROM menu_item_reviews AS mr WHERE mr.menu_item_id = menu_items.id), '[]'::json) AS reviews
     FROM menu_items WHERE restaurant_id = ${restaurantId} ORDER BY category, name
+  `;
+  const facilityReviews = await sql`
+    SELECT category, rating, comment FROM restaurant_facility_reviews
+    WHERE restaurant_id = ${restaurantId} ORDER BY id
   `;
 
   return Response.json({
@@ -48,5 +55,6 @@ export async function GET(_request: Request, context: RouteContext) {
     latestReview: latestRows[0] ?? null,
     reviews: olderReviews,
     menuItems,
+    facilityReviews,
   });
 }

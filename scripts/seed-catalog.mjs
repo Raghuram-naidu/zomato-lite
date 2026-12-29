@@ -91,25 +91,69 @@ const reviews = [
   'A nice place to share a meal with friends.',
 ];
 const reviewerNames = ['Aarav S.', 'Meera K.', 'Kabir M.', 'Riya P.', 'Dev A.', 'Ananya R.', 'Ishaan D.', 'Simran J.', 'Arjun B.', 'Tara N.'];
+const imageCounts = { biryani: 81, burger: 87, 'butter-chicken': 22, dessert: 36, dosa: 83, idly: 77, pasta: 34, pizza: 95, rice: 35, samosa: 22 };
+const imageIndexes = Object.fromEntries(Object.keys(imageCounts).map((category) => [category, 0]));
+const fallbackImageCategories = ['biryani', 'dosa', 'idly', 'rice', 'samosa', 'butter-chicken', 'burger', 'pasta', 'pizza', 'dessert'];
+function preferredImageCategory(name, cuisine) {
+  const value = `${name} ${cuisine}`.toLowerCase();
+  if (/biryani|basmati|dum|handi|mughlai/.test(value)) return 'biryani';
+  if (/dosa|sambar|south indian|filter coffee|idli/.test(value)) return /idli/.test(value) ? 'idly' : 'dosa';
+  if (/samosa|chaat|kulcha|paratha|punjabi|street food|naan|bread|tandoor|tikka/.test(value)) return 'samosa';
+  if (/pasta/.test(value)) return 'pasta';
+  if (/burger/.test(value)) return 'burger';
+  if (/pizza/.test(value)) return 'pizza';
+  if (/sweet|dessert|chai|chaas|coffee/.test(value)) return 'dessert';
+  if (/chicken/.test(value)) return 'butter-chicken';
+  if (/rice|thali/.test(value)) return 'rice';
+  return 'biryani';
+}
+function uniqueFoodPhoto(name, cuisine) {
+  const preferred = preferredImageCategory(name, cuisine);
+  for (const category of [preferred, ...fallbackImageCategories.filter((item) => item !== preferred)]) {
+    if (imageIndexes[category] < imageCounts[category]) {
+      imageIndexes[category] += 1;
+      return `https://foodish-api.com/images/${category}/${category}${imageIndexes[category]}.jpg`;
+    }
+  }
+  throw new Error('The unique food photo catalog is full.');
+}
+const dishReviews = [
+  ['Aarav S.', 5, 'Beautifully seasoned and cooked just right.'],
+  ['Meera K.', 4, 'A generous portion with fresh, balanced flavours.'],
+  ['Kabir M.', 5, 'Arrived warm and tasted freshly prepared.'],
+];
+const facilityNotes = {
+  Cleanliness: ['Dining area looked tidy and well cared for.', 'Tables were clean throughout our visit.', 'The dining space felt fresh and orderly.'],
+  Service: ['Staff were warm and checked in at the right time.', 'Quick, helpful service from start to finish.', 'Friendly team and a smooth visit.'],
+  Ambience: ['Relaxed atmosphere that works well for a meal out.', 'Comfortable setting with a lively neighbourhood feel.', 'Pleasant lighting and an easygoing mood.'],
+  Accessibility: ['Entry and seating were straightforward to reach.', 'Convenient access with helpful staff nearby.', 'Access was manageable; check ahead for specific needs.'],
+  Parking: ['Street parking is available nearby, though it can fill up.', 'Some parking nearby; allow extra time at peak hours.', 'Nearby parking options make short visits convenient.'],
+  Spaciousness: ['Seating feels comfortable for small groups.', 'A cosy layout with room to settle in.', 'Tables are spaced for a comfortable meal.'],
+};
 const originals = [
   [1, 'Indian'], [2, 'Punjabi'], [3, 'Street Food'], [4, 'North Indian'],
   [5, 'South Indian'], [6, 'Indian'], [7, 'Indian'],
 ];
 
 for (const [id, cuisine] of originals) {
+  const [originalRestaurant] = await sql`SELECT name, area FROM restaurants WHERE id = ${id}`;
+  const restaurantPhoto = uniqueFoodPhoto(originalRestaurant?.name ?? cuisine, cuisine);
+  await sql`UPDATE restaurants SET image_path = ${restaurantPhoto} WHERE id = ${id}`;
   for (const [itemName, category, subcategory, price, isVeg] of dishes[cuisine]) {
+    const itemPhoto = uniqueFoodPhoto(itemName, cuisine);
     await sql`
-      INSERT INTO menu_items (restaurant_id, name, category, subcategory, price, is_veg)
-      VALUES (${id}, ${itemName}, ${category}, ${subcategory}, ${price + (id % 4) * 10}, ${isVeg})
+      INSERT INTO menu_items (restaurant_id, name, category, subcategory, price, is_veg, image_path)
+      VALUES (${id}, ${itemName}, ${category}, ${subcategory}, ${price + (id % 4) * 10}, ${isVeg}, ${itemPhoto})
       ON CONFLICT (restaurant_id, name) DO UPDATE SET category = EXCLUDED.category,
-        subcategory = EXCLUDED.subcategory, price = EXCLUDED.price, is_veg = EXCLUDED.is_veg
+        subcategory = EXCLUDED.subcategory, price = EXCLUDED.price, is_veg = EXCLUDED.is_veg, image_path = EXCLUDED.image_path
     `;
   }
 }
 
 for (let i = 0; i < definitions.length; i += 1) {
-  const [name, cuisine, area, imagePath] = definitions[i];
+  const [name, cuisine, area] = definitions[i];
   const id = i + 8;
+  const imagePath = uniqueFoodPhoto(name, cuisine);
   await sql`
     INSERT INTO restaurants (id, name, cuisine, area, image_path)
     VALUES (${id}, ${name}, ${cuisine}, ${area}, ${imagePath})
@@ -117,11 +161,12 @@ for (let i = 0; i < definitions.length; i += 1) {
       area = EXCLUDED.area, image_path = EXCLUDED.image_path
   `;
   for (const [itemName, category, subcategory, price, isVeg] of dishes[cuisine]) {
+    const itemPhoto = uniqueFoodPhoto(itemName, cuisine);
     await sql`
-      INSERT INTO menu_items (restaurant_id, name, category, subcategory, price, is_veg)
-      VALUES (${id}, ${itemName}, ${category}, ${subcategory}, ${price + (id % 4) * 10}, ${isVeg})
+      INSERT INTO menu_items (restaurant_id, name, category, subcategory, price, is_veg, image_path)
+      VALUES (${id}, ${itemName}, ${category}, ${subcategory}, ${price + (id % 4) * 10}, ${isVeg}, ${itemPhoto})
       ON CONFLICT (restaurant_id, name) DO UPDATE SET category = EXCLUDED.category,
-        subcategory = EXCLUDED.subcategory, price = EXCLUDED.price, is_veg = EXCLUDED.is_veg
+        subcategory = EXCLUDED.subcategory, price = EXCLUDED.price, is_veg = EXCLUDED.is_veg, image_path = EXCLUDED.image_path
     `;
   }
   for (let j = 0; j < 2; j += 1) {
@@ -132,6 +177,35 @@ for (let i = 0; i < definitions.length; i += 1) {
     `;
   }
 }
+
+const allMenuItems = await sql`SELECT id, restaurant_id AS "restaurantId", name FROM menu_items ORDER BY restaurant_id, id`;
+const menuReviewRows = [];
+for (const item of allMenuItems) {
+  const itemNotes = dishReviews.map(([reviewer, rating, comment], index) => ({
+    reviewer,
+    rating: index === 1 ? 4 : 5,
+    comment: index === 0 ? `${comment} ${item.name} is a lovely pick.` : index === 1 ? `${comment} ${item.name} is worth trying.` : `${comment} ${item.name} made the meal.`,
+  }));
+  for (const note of itemNotes.slice(0, 2)) menuReviewRows.push({ menuItemId: item.id, reviewer: note.reviewer, rating: note.rating, comment: note.comment });
+}
+await sql`INSERT INTO menu_item_reviews (menu_item_id, reviewer_username, rating, comment)
+  SELECT rows."menuItemId", rows.reviewer, rows.rating, rows.comment
+  FROM json_to_recordset(${JSON.stringify(menuReviewRows)}::json) AS rows("menuItemId" integer, reviewer text, rating integer, comment text)
+  ON CONFLICT (menu_item_id, reviewer_username, comment) DO NOTHING`;
+
+const allRestaurants = await sql`SELECT id FROM restaurants ORDER BY id`;
+const facilityRows = [];
+for (const restaurant of allRestaurants) {
+  for (const [index, category] of Object.keys(facilityNotes).entries()) {
+    const variants = facilityNotes[category];
+    const rating = category === 'Parking' || category === 'Accessibility' ? 3 + ((restaurant.id + index) % 3) : 4 + ((restaurant.id + index) % 2);
+    facilityRows.push({ restaurantId: restaurant.id, category, rating, comment: variants[(restaurant.id + index) % variants.length] });
+  }
+}
+await sql`INSERT INTO restaurant_facility_reviews (restaurant_id, category, rating, comment)
+  SELECT rows."restaurantId", rows.category, rows.rating, rows.comment
+  FROM json_to_recordset(${JSON.stringify(facilityRows)}::json) AS rows("restaurantId" integer, category text, rating integer, comment text)
+  ON CONFLICT (restaurant_id, category) DO UPDATE SET rating = EXCLUDED.rating, comment = EXCLUDED.comment`;
 
 await sql`UPDATE reviews SET reviewer_username = CASE MOD(id, 10)
   WHEN 0 THEN 'Aarav S.' WHEN 1 THEN 'Meera K.' WHEN 2 THEN 'Kabir M.' WHEN 3 THEN 'Riya P.'

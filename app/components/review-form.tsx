@@ -78,7 +78,7 @@ export default function ReviewForm({ restaurantId }: { restaurantId: string }) {
       <main className="shell review-shell">
         <Link className="back-link" href={`/restaurant/${restaurantId}`}>← Back to restaurant</Link>
         <figure className="review-food-photo">
-          <Image src={imagePath} alt={`${restaurantName} food`} width={1536} height={1024} priority sizes="(max-width: 700px) 100vw, 560px" />
+          <Image src={imagePath} alt={`${restaurantName} food`} width={1536} height={1024} priority unoptimized sizes="(max-width: 700px) 100vw, 560px" />
         </figure>
         <header className="form-heading">
           <p className="eyebrow">Your experience</p>
