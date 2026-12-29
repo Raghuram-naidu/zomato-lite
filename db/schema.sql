@@ -16,3 +16,14 @@ CREATE TABLE IF NOT EXISTS reviews (
   comment TEXT NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+CREATE TABLE IF NOT EXISTS menu_items (
+  id SERIAL PRIMARY KEY,
+  restaurant_id INTEGER NOT NULL REFERENCES restaurants(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  category TEXT NOT NULL,
+  subcategory TEXT NOT NULL,
+  price INTEGER NOT NULL CHECK (price > 0),
+  is_veg BOOLEAN NOT NULL DEFAULT TRUE,
+  UNIQUE (restaurant_id, name)
+);

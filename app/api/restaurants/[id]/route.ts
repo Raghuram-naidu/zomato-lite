@@ -36,6 +36,10 @@ export async function GET(_request: Request, context: RouteContext) {
     FROM reviews WHERE restaurant_id = ${restaurantId}
     ORDER BY created_at DESC, id DESC OFFSET 1
   `;
+  const menuItems = await sql`
+    SELECT id, name, category, subcategory, price, is_veg AS "isVeg"
+    FROM menu_items WHERE restaurant_id = ${restaurantId} ORDER BY category, name
+  `;
 
   return Response.json({
     ...restaurantRows[0],
@@ -43,5 +47,6 @@ export async function GET(_request: Request, context: RouteContext) {
     totalReviews: summaryRows[0].totalReviews,
     latestReview: latestRows[0] ?? null,
     reviews: olderReviews,
+    menuItems,
   });
 }

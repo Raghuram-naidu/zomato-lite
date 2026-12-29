@@ -10,9 +10,10 @@ for (const file of ['db/schema.sql', 'db/seed.sql']) {
   const statements = source.split(';').map((statement) => statement.trim()).filter(Boolean);
   for (const statement of statements) await sql.query(statement);
 }
+await import('./seed-catalog.mjs');
 
 const restaurants = await sql`SELECT id, name, cuisine, area, image_path AS "imagePath" FROM restaurants ORDER BY id`;
 const reviews = await sql`SELECT id, restaurant_id, rating, comment, created_at FROM reviews ORDER BY id`;
-console.log('Restaurants:', JSON.stringify(restaurants, null, 2));
-console.log('Reviews:', JSON.stringify(reviews, null, 2));
+const items = await sql`SELECT id, restaurant_id, name, price, is_veg FROM menu_items ORDER BY restaurant_id, id`;
+console.log(`Seeded ${restaurants.length} restaurants, ${items.length} menu items, and ${reviews.length} reviews.`);
 

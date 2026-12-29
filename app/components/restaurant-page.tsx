@@ -2,102 +2,74 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 type Review = { id: number; rating: number; comment: string; createdAt: string };
+type MenuItem = { id: number; name: string; category: string; subcategory: string; price: number; isVeg: boolean };
 type Restaurant = {
-  name: string;
-  cuisine: string;
-  area: string;
-  imagePath: string;
-  averageRating: number | null;
-  totalReviews: number;
-  latestReview: Review | null;
-  reviews: Review[];
+  name: string; cuisine: string; area: string; imagePath: string; averageRating: number | null;
+  totalReviews: number; latestReview: Review | null; reviews: Review[]; menuItems: MenuItem[];
 };
 
-function ReviewItem({ review }: { review: Review }) {
-  return (
-    <article className="review-item">
-      <div className="review-item-top">
-        <span className="review-stars" aria-label={`${review.rating} out of 5 stars`}>{'★'.repeat(review.rating)}</span>
-        <time dateTime={review.createdAt}>{new Date(review.createdAt).toLocaleDateString()}</time>
-      </div>
-      <p>{review.comment}</p>
-    </article>
-  );
+function ReviewItem({ review, onChange }: { review: Review; onChange: () => void }) {
+  const [editing, setEditing] = useState(false);
+  const [rating, setRating] = useState(review.rating);
+  const [comment, setComment] = useState(review.comment);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  async function save() {
+    setBusy(true); setError('');
+    try {
+      const response = await fetch(`/api/reviews/${review.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rating, comment }) });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? 'Could not update review.');
+      setEditing(false); onChange();
+    } catch (reason) { setError(reason instanceof Error ? reason.message : 'Could not update review.'); }
+    finally { setBusy(false); }
+  }
+  async function remove() {
+    if (!window.confirm('Delete this review?')) return;
+    setBusy(true); setError('');
+    try {
+      const response = await fetch(`/api/reviews/${review.id}`, { method: 'DELETE' });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? 'Could not delete review.');
+      onChange();
+    } catch (reason) { setError(reason instanceof Error ? reason.message : 'Could not delete review.'); }
+    finally { setBusy(false); }
+  }
+  return <article className="review-item">
+    <div className="review-item-top"><span className="review-stars" aria-label={`${review.rating} out of 5 stars`}>{'★'.repeat(review.rating)}<span className="empty-stars">{'☆'.repeat(5 - review.rating)}</span></span><time dateTime={review.createdAt}>{new Date(review.createdAt).toLocaleDateString()}</time></div>
+    {editing ? <div className="review-edit"><div className="star-options compact-stars">{[1, 2, 3, 4, 5].map((n) => <button key={n} type="button" className={`star-choice${rating >= n ? ' selected' : ''}`} aria-label={`${n} stars`} onClick={() => setRating(n)}>★</button>)}</div><textarea aria-label="Edit review comment" rows={3} value={comment} onChange={(event) => setComment(event.target.value)} /><div className="review-actions"><button type="button" className="small-action primary" disabled={busy || !comment.trim()} onClick={save}>{busy ? 'Saving…' : 'Save changes'}</button><button type="button" className="small-action" onClick={() => { setEditing(false); setComment(review.comment); setRating(review.rating); }}>Cancel</button></div></div>
+      : <><p>{review.comment}</p><div className="review-actions"><button type="button" className="small-action" disabled={busy} onClick={() => setEditing(true)}>Edit</button><button type="button" className="small-action delete-action" disabled={busy} onClick={remove}>Delete</button></div></>}
+    {error && <p className="notice" role="alert">{error}</p>}
+  </article>;
 }
 
 export default function RestaurantPage({ restaurantId }: { restaurantId: string }) {
   const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
   const [error, setError] = useState('');
-
-  useEffect(() => {
-    let active = true;
-    fetch(`/api/restaurants/${encodeURIComponent(restaurantId)}`)
-      .then(async (response) => {
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.error);
-        return result as Restaurant;
-      })
-      .then((result) => { if (active) setRestaurant(result); })
-      .catch((reason: unknown) => { if (active) setError(reason instanceof Error ? reason.message : 'Could not load the restaurant.'); });
-    return () => { active = false; };
+  const load = useCallback(() => {
+    fetch(`/api/restaurants/${encodeURIComponent(restaurantId)}`).then(async (response) => {
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error);
+      setRestaurant(result as Restaurant);
+    }).catch((reason: unknown) => setError(reason instanceof Error ? reason.message : 'Could not load the restaurant.'));
   }, [restaurantId]);
-
+  useEffect(() => { load(); }, [load]);
   if (error) return <main className="shell"><p className="notice" role="alert">{error}</p></main>;
   if (!restaurant) return <main className="shell"><p className="muted">Loading restaurant…</p></main>;
-
-  return (
-    <div className="page-wrap">
-      <nav className="site-nav" aria-label="Main navigation">
-        <Link className="brand-mark" href="/"><span className="brand-dot" />zomato lite</Link>
-        <span className="nav-note">A little local love</span>
-      </nav>
-
-      <main className="shell restaurant-shell">
-        <Link className="back-link" href="/">← All restaurants</Link>
-        <header className="restaurant-heading">
-          <p className="eyebrow">Restaurant · Ludhiana</p>
-          <h1>{restaurant.name}</h1>
-          <p className="subheading">{restaurant.cuisine} <span aria-hidden="true">·</span> {restaurant.area}</p>
-        </header>
-
-        <section className="food-gallery" aria-label={`Food at ${restaurant.name}`}>
-          <figure className="food-photo food-photo-main">
-            <Image src={restaurant.imagePath} alt={`${restaurant.cuisine} food at ${restaurant.name}`} width={1536} height={1024} priority sizes="(max-width: 700px) 100vw, 560px" />
-            <figcaption>{restaurant.name} · {restaurant.cuisine}</figcaption>
-          </figure>
-        </section>
-
-        <section className="rating-block" aria-label="Restaurant rating">
-          <span className="rating-value">{restaurant.averageRating ?? '—'}</span>
-          <span className="rating-star" aria-hidden="true">★</span>
-          <span className="review-count">{restaurant.totalReviews} {restaurant.totalReviews === 1 ? 'review' : 'reviews'}</span>
-        </section>
-
-        {restaurant.latestReview ? (
-          <section className="latest-section">
-            <p className="eyebrow">Latest review</p>
-            <div className="latest-card"><ReviewItem review={restaurant.latestReview} /></div>
-          </section>
-        ) : (
-          <section className="empty-state">
-            <h2>Be the first to leave a review</h2>
-            <p>Your experience can help someone decide what to order.</p>
-          </section>
-        )}
-
-        {restaurant.reviews.length > 0 && (
-          <section className="older-section">
-            <h2>Earlier reviews</h2>
-            <div className="review-list">{restaurant.reviews.map((review) => <ReviewItem key={review.id} review={review} />)}</div>
-          </section>
-        )}
-
-        <Link className="button button-link" href={`/review/${restaurantId}`}>Write a review <span aria-hidden="true">↗</span></Link>
-      </main>
-      <footer className="site-footer">Good food. Honest reviews. Close to home.</footer>
-    </div>
-  );
+  const reviews = [restaurant.latestReview, ...restaurant.reviews].filter((review): review is Review => Boolean(review));
+  return <div className="page-wrap">
+    <nav className="site-nav" aria-label="Main navigation"><Link className="brand-mark" href="/"><span className="brand-dot" />zomato lite</Link><span className="nav-note">A little local love</span></nav>
+    <main className="shell restaurant-shell">
+      <Link className="back-link" href="/">← All restaurants</Link>
+      <header className="restaurant-heading"><p className="eyebrow">Restaurant · Ludhiana</p><h1>{restaurant.name}</h1><p className="subheading">{restaurant.cuisine} <span aria-hidden="true">·</span> {restaurant.area}</p></header>
+      <section className="food-gallery" aria-label={`Food at ${restaurant.name}`}><figure className="food-photo food-photo-main"><Image src={restaurant.imagePath} alt={`${restaurant.cuisine} food at ${restaurant.name}`} width={1536} height={1024} priority sizes="(max-width: 700px) 100vw, 560px" /><figcaption>{restaurant.name} · {restaurant.cuisine}</figcaption></figure></section>
+      <section className="rating-block" aria-label="Restaurant rating"><span className="rating-value">{restaurant.averageRating ?? '—'}</span><span className="rating-star" aria-hidden="true">★</span><span className="review-count">{restaurant.totalReviews} {restaurant.totalReviews === 1 ? 'review' : 'reviews'}</span></section>
+      <section className="restaurant-menu"><div className="section-heading"><div><p className="eyebrow">Made for your next bite</p><h2>Menu highlights</h2></div><span>{restaurant.menuItems.length} items</span></div><div className="detail-menu-list">{restaurant.menuItems.map((item) => <article className="detail-menu-item" key={item.id}><span className={`diet-box ${item.isVeg ? 'veg' : 'non-veg'}`} aria-label={item.isVeg ? 'Vegetarian' : 'Non-vegetarian'}><span /></span><div className="detail-menu-copy"><h3>{item.name}</h3><p>{item.category} · {item.subcategory}</p></div><strong>₹{item.price}</strong></article>)}</div></section>
+      {reviews.length ? <section className="older-section"><h2>Reviews</h2><div className="review-list">{reviews.map((review) => <ReviewItem key={review.id} review={review} onChange={load} />)}</div></section> : <section className="empty-state"><h2>Be the first to leave a review</h2><p>Your experience can help someone decide what to order.</p></section>}
+      <Link className="button button-link" href={`/review/${restaurantId}`}>Write a review <span aria-hidden="true">↗</span></Link>
+    </main><footer className="site-footer">Good food. Honest reviews. Close to home.</footer>
+  </div>;
 }
