@@ -38,6 +38,7 @@ export async function GET(_request: Request, context: RouteContext) {
   `;
   const menuItems = await sql`
     SELECT id, name, category, subcategory, price, is_veg AS "isVeg", image_path AS "imagePath",
+      image_credit_url AS "imageCreditUrl",
       COALESCE((SELECT json_agg(json_build_object('id', mr.id, 'reviewerUsername', mr.reviewer_username,
         'rating', mr.rating, 'comment', mr.comment, 'createdAt', mr.created_at) ORDER BY mr.id)
         FROM menu_item_reviews AS mr WHERE mr.menu_item_id = menu_items.id), '[]'::json) AS reviews

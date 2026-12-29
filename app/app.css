@@ -261,6 +261,9 @@ textarea::placeholder { color: #a09a91; }
 .detail-menu-copy { min-width: 0; }
 .menu-item-photo { width: 76px; height: 72px; flex: none; overflow: hidden; border-radius: 12px; background: #ede4d7; }
 .menu-item-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.menu-photo-wrap { width: 76px; flex: none; }
+.menu-photo-credit { display: block; margin-top: 4px; color: var(--muted); font-size: .62rem; line-height: 1.2; text-align: center; text-decoration: underline; text-underline-offset: 2px; }
+.menu-photo-credit:hover { color: var(--ink); }
 .menu-item-price { white-space: nowrap; }
 .dish-review-list { display: grid; gap: 6px; margin-top: 10px; }
 .dish-review { display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px; margin: 0; color: #655e54; font-size: .73rem; line-height: 1.45; }
@@ -283,7 +286,7 @@ textarea::placeholder { color: #a09a91; }
 .facility-card-top > span span { color: #c98738; }
 .facility-card p { margin: 9px 0 0; color: var(--muted); font-size: .76rem; line-height: 1.45; }
 @keyframes gallery-fade { from { opacity: .7; transform: scale(1.01); } to { opacity: 1; transform: scale(1); } }
-@media (max-width: 700px) { .restaurant-shell { width: min(100% - 32px, 560px); } .food-photo-main { height: clamp(240px, 65vw, 340px); } .food-photo figcaption { bottom: 37px; left: 16px; } .gallery-arrow { width: 36px; height: 36px; } .gallery-previous { left: 10px; } .gallery-next { right: 10px; } .gallery-pagination { right: 15px; bottom: 17px; } .facility-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .detail-menu-item { gap: 9px; } .menu-item-photo { width: 62px; height: 62px; } }
+@media (max-width: 700px) { .restaurant-shell { width: min(100% - 32px, 560px); } .food-photo-main { height: clamp(240px, 65vw, 340px); } .food-photo figcaption { bottom: 37px; left: 16px; } .gallery-arrow { width: 36px; height: 36px; } .gallery-previous { left: 10px; } .gallery-next { right: 10px; } .gallery-pagination { right: 15px; bottom: 17px; } .facility-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .detail-menu-item { gap: 9px; } .menu-photo-wrap { width: 62px; } .menu-item-photo { width: 62px; height: 62px; } }
 @media (max-width: 480px) { .facility-grid { grid-template-columns: 1fr 1fr; gap: 8px; } .facility-card { padding: 12px; } .facility-card-top { display: grid; } .detail-menu-item { flex-wrap: wrap; } .detail-menu-copy { flex-basis: calc(100% - 110px); } .dish-review-list { gap: 8px; } .menu-item-price { margin-left: auto; } }
 @keyframes quote-in { from { opacity: 0; transform: translateY(12px) rotate(-1deg); } to { opacity: 1; transform: translateY(0) rotate(0); } }
 @keyframes float-orbit { 0%,100% { transform: translate(0,0); } 50% { transform: translate(-10px,12px); } }

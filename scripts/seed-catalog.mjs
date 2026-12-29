@@ -91,56 +91,31 @@ const reviews = [
   'A nice place to share a meal with friends.',
 ];
 const reviewerNames = ['Aarav S.', 'Meera K.', 'Kabir M.', 'Riya P.', 'Dev A.', 'Ananya R.', 'Ishaan D.', 'Simran J.', 'Arjun B.', 'Tara N.'];
-const imageCounts = { biryani: 81, burger: 87, 'butter-chicken': 22, dessert: 36, dosa: 83, idly: 77, pasta: 34, pizza: 95, rice: 35, samosa: 22 };
-const imageIndexes = Object.fromEntries(Object.keys(imageCounts).map((category) => [category, 0]));
-const imageFallbacks = {
-  biryani: ['biryani', 'rice', 'butter-chicken'],
-  dosa: ['dosa', 'idly', 'rice'],
-  idly: ['idly', 'dosa', 'rice'],
-  samosa: ['samosa', 'rice', 'biryani'],
-  'butter-chicken': ['butter-chicken', 'biryani', 'rice'],
-  dessert: ['dessert', 'rice'],
-  rice: ['rice', 'biryani', 'butter-chicken'],
+const commonsDishFiles = {
+  'Amritsari kulcha with chole': 'Amritsari kulcha with cholle.jpg',
+  'Paneer tikka': 'Barbequed Paneer Tikka.jpg',
+  'Masala chaas': 'Masala Buttermilk.JPG',
+  'Papdi chaat': 'Papdi chaat- basic.jpg',
+  'Dahi bhalla': 'Dahi bhalla vada.jpg',
+  'Masala chai': 'Masala Chai.jpg',
+  'Tandoori paneer tikka': 'Barbequed Paneer Tikka.jpg',
+  'Butter naan': 'Butter Naan.jpg',
+  'Chicken tikka': 'Chicken Tikka (1).jpg',
+  'Masala dosa': 'Masala Dosa.jpg',
+  'Idli sambar': 'Sambar idli.jpg',
+  'Filter coffee': 'South Indian Filter Coffee.jpg',
+  'Paneer butter masala': 'Paneer Butter Masala.jpg',
+  'Dal makhani thali': 'Aloo Parantha,Dal Makhani,Bhindi Dry,Paneer Burji.jpg',
+  'Chicken curry': 'Indian chicken curry.JPG',
+  'Chicken dum biryani': 'Chicken biryani (8528798038).jpg',
+  'Paneer biryani': 'Cashew paneer & Veg Biriyani.jpg',
+  Sheermal: 'Sheermal a sweet flatbread.jpg',
 };
-function preferredImageCategory(name, cuisine) {
-  const value = `${name} ${cuisine}`.toLowerCase();
-  if (/burrito|wrap/.test(value)) return 'burger';
-  if (/biryani|basmati|dum/.test(value)) return 'biryani';
-  if (/dosa/.test(value)) return 'dosa';
-  if (/idli|sambar/.test(value)) return 'idly';
-  if (/chaat|dahi bhalla|samosa/.test(value)) return 'samosa';
-  if (/paneer tikka|chicken tikka|tandoori|curry|paneer butter/.test(value)) return 'butter-chicken';
-  if (/kulcha|naan|paratha|sheermal/.test(value)) return 'samosa';
-  if (/chai|chaas|coffee/.test(value)) return 'dessert';
-  if (/dal makhani|thali|rice/.test(value)) return 'rice';
-  if (/mughlai|handi/.test(value)) return 'biryani';
-  if (/street food/.test(value)) return 'samosa';
-  if (/south indian/.test(value)) return 'dosa';
-  if (/punjabi/.test(value)) return 'samosa';
-  if (/north indian/.test(value)) return 'butter-chicken';
-  if (/pasta/.test(value)) return 'pasta';
-  if (/burger/.test(value)) return 'burger';
-  if (/pizza/.test(value)) return 'pizza';
-  if (/indian/.test(value)) return 'rice';
-  return 'biryani';
-}
-function uniqueFoodPhoto(name, cuisine) {
-  const preferred = preferredImageCategory(name, cuisine);
-  for (const category of imageFallbacks[preferred] ?? [preferred]) {
-    if (imageIndexes[category] < imageCounts[category]) {
-      imageIndexes[category] += 1;
-      return `https://raw.githubusercontent.com/surhud004/Foodish/main/public/assets/images/${category}/${category}${imageIndexes[category]}.jpg`;
-    }
-  }
-  throw new Error('The unique food photo catalog is full.');
-}
-function uniqueRestaurantPhoto(name, cuisine, signatureDish) {
-  const restaurantName = name.toLowerCase();
-  const photoSubject = /burrito|wrap|biryani|dosa|idli|chaat|kulcha|naan|paratha|tikka|tandoor|thali|coffee|chai|curry|handi/.test(restaurantName)
-    ? name
-    : signatureDish;
-  return uniqueFoodPhoto(photoSubject, cuisine);
-}
+const commonsDishPhotos = Object.fromEntries(Object.entries(commonsDishFiles).map(([dish, file]) => {
+  const imagePath = `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(file)}?width=1200`;
+  const creditUrl = `https://commons.wikimedia.org/wiki/${encodeURIComponent(`File:${file.replaceAll(' ', '_')}`)}`;
+  return [dish, { imagePath, creditUrl }];
+}));
 const dishReviews = [
   ['Aarav S.', 5, 'Beautifully seasoned and cooked just right.'],
   ['Meera K.', 4, 'A generous portion with fresh, balanced flavours.'],
@@ -160,16 +135,16 @@ const originals = [
 ];
 
 for (const [id, cuisine] of originals) {
-  const [originalRestaurant] = await sql`SELECT name, area FROM restaurants WHERE id = ${id}`;
-  const restaurantPhoto = uniqueRestaurantPhoto(originalRestaurant?.name ?? cuisine, cuisine, dishes[cuisine][0][0]);
+  const restaurantPhoto = commonsDishPhotos[dishes[cuisine][0][0]].imagePath;
   await sql`UPDATE restaurants SET image_path = ${restaurantPhoto} WHERE id = ${id}`;
   for (const [itemName, category, subcategory, price, isVeg] of dishes[cuisine]) {
-    const itemPhoto = uniqueFoodPhoto(itemName, cuisine);
+    const itemPhoto = commonsDishPhotos[itemName];
     await sql`
-      INSERT INTO menu_items (restaurant_id, name, category, subcategory, price, is_veg, image_path)
-      VALUES (${id}, ${itemName}, ${category}, ${subcategory}, ${price + (id % 4) * 10}, ${isVeg}, ${itemPhoto})
+      INSERT INTO menu_items (restaurant_id, name, category, subcategory, price, is_veg, image_path, image_credit_url)
+      VALUES (${id}, ${itemName}, ${category}, ${subcategory}, ${price + (id % 4) * 10}, ${isVeg}, ${itemPhoto.imagePath}, ${itemPhoto.creditUrl})
       ON CONFLICT (restaurant_id, name) DO UPDATE SET category = EXCLUDED.category,
-        subcategory = EXCLUDED.subcategory, price = EXCLUDED.price, is_veg = EXCLUDED.is_veg, image_path = EXCLUDED.image_path
+        subcategory = EXCLUDED.subcategory, price = EXCLUDED.price, is_veg = EXCLUDED.is_veg,
+        image_path = EXCLUDED.image_path, image_credit_url = EXCLUDED.image_credit_url
     `;
   }
 }
@@ -177,7 +152,7 @@ for (const [id, cuisine] of originals) {
 for (let i = 0; i < definitions.length; i += 1) {
   const [name, cuisine, area] = definitions[i];
   const id = i + 8;
-  const imagePath = uniqueRestaurantPhoto(name, cuisine, dishes[cuisine][0][0]);
+  const imagePath = commonsDishPhotos[dishes[cuisine][0][0]].imagePath;
   await sql`
     INSERT INTO restaurants (id, name, cuisine, area, image_path)
     VALUES (${id}, ${name}, ${cuisine}, ${area}, ${imagePath})
@@ -185,12 +160,13 @@ for (let i = 0; i < definitions.length; i += 1) {
       area = EXCLUDED.area, image_path = EXCLUDED.image_path
   `;
   for (const [itemName, category, subcategory, price, isVeg] of dishes[cuisine]) {
-    const itemPhoto = uniqueFoodPhoto(itemName, cuisine);
+    const itemPhoto = commonsDishPhotos[itemName];
     await sql`
-      INSERT INTO menu_items (restaurant_id, name, category, subcategory, price, is_veg, image_path)
-      VALUES (${id}, ${itemName}, ${category}, ${subcategory}, ${price + (id % 4) * 10}, ${isVeg}, ${itemPhoto})
+      INSERT INTO menu_items (restaurant_id, name, category, subcategory, price, is_veg, image_path, image_credit_url)
+      VALUES (${id}, ${itemName}, ${category}, ${subcategory}, ${price + (id % 4) * 10}, ${isVeg}, ${itemPhoto.imagePath}, ${itemPhoto.creditUrl})
       ON CONFLICT (restaurant_id, name) DO UPDATE SET category = EXCLUDED.category,
-        subcategory = EXCLUDED.subcategory, price = EXCLUDED.price, is_veg = EXCLUDED.is_veg, image_path = EXCLUDED.image_path
+        subcategory = EXCLUDED.subcategory, price = EXCLUDED.price, is_veg = EXCLUDED.is_veg,
+        image_path = EXCLUDED.image_path, image_credit_url = EXCLUDED.image_credit_url
     `;
   }
   for (let j = 0; j < 2; j += 1) {

@@ -29,11 +29,15 @@ CREATE TABLE IF NOT EXISTS menu_items (
   price INTEGER NOT NULL CHECK (price > 0),
   is_veg BOOLEAN NOT NULL DEFAULT TRUE,
   image_path TEXT NOT NULL DEFAULT '/biryani.png',
+  image_credit_url TEXT,
   UNIQUE (restaurant_id, name)
 );
 
 ALTER TABLE menu_items
   ADD COLUMN IF NOT EXISTS image_path TEXT NOT NULL DEFAULT '/biryani.png';
+
+ALTER TABLE menu_items
+  ADD COLUMN IF NOT EXISTS image_credit_url TEXT;
 
 CREATE TABLE IF NOT EXISTS menu_item_reviews (
   id SERIAL PRIMARY KEY,
