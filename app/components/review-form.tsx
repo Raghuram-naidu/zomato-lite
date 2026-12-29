@@ -1,0 +1,91 @@
+'use client';
+
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
+
+type RestaurantSummary = { name: string };
+
+export default function ReviewForm({ restaurantId }: { restaurantId: string }) {
+  const router = useRouter();
+  const [restaurantName, setRestaurantName] = useState('Restaurant review');
+  const [rating, setRating] = useState(0);
+  const [comment, setComment] = useState('');
+  const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    fetch(`/api/restaurants/${encodeURIComponent(restaurantId)}`)
+      .then(async (response) => {
+        const result = await response.json();
+        if (response.ok) setRestaurantName((result as RestaurantSummary).name);
+      })
+      .catch(() => undefined);
+  }, [restaurantId]);
+
+  async function submitReview(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError('');
+    setSubmitting(true);
+    try {
+      const response = await fetch('/api/reviews', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ restaurantId: Number(restaurantId), rating, comment }),
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        setError(result.error);
+        return;
+      }
+      router.push(`/restaurant/${restaurantId}`);
+    } catch {
+      setError('Could not send the review. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <main className="shell">
+      <Link className="back-link" href={`/restaurant/${restaurantId}`}>← Back to restaurant</Link>
+      <header className="form-heading">
+        <p className="eyebrow">Your experience</p>
+        <h1>{restaurantName}</h1>
+        <p className="subheading">Leave a thoughtful review.</p>
+      </header>
+
+      <form className="review-form" onSubmit={submitReview}>
+        <fieldset className="rating-picker">
+          <legend>Your rating</legend>
+          <div className="star-options">
+            {[1, 2, 3, 4, 5].map((value) => (
+              <button
+                key={value}
+                type="button"
+                className={`star-choice${rating >= value ? ' selected' : ''}`}
+                aria-label={`${value} ${value === 1 ? 'star' : 'stars'}`}
+                aria-pressed={rating === value}
+                onClick={() => setRating(value)}
+              >★</button>
+            ))}
+          </div>
+        </fieldset>
+
+        <label className="comment-label" htmlFor="comment">Your review</label>
+        <textarea
+          id="comment"
+          rows={6}
+          value={comment}
+          onChange={(event) => setComment(event.target.value)}
+          placeholder="What should other diners know?"
+          required
+        />
+        {error && <p className="notice" role="alert">{error}</p>}
+        <button className="button" type="submit" disabled={rating === 0 || comment.trim().length === 0 || submitting}>
+          {submitting ? 'Sending…' : 'Submit review'}
+        </button>
+      </form>
+    </main>
+  );
+}
