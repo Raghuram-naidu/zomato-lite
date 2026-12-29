@@ -1,5 +1,5 @@
-import { redirect } from 'next/navigation';
+import RestaurantDirectory from './components/restaurant-directory';
 
 export default function Home() {
-  redirect('/restaurant/1');
+  return <RestaurantDirectory />;
 }

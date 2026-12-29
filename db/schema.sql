@@ -2,8 +2,12 @@ CREATE TABLE IF NOT EXISTS restaurants (
   id SERIAL PRIMARY KEY,
   name TEXT NOT NULL,
   cuisine TEXT NOT NULL,
-  area TEXT NOT NULL
+  area TEXT NOT NULL,
+  image_path TEXT NOT NULL DEFAULT '/paneer-burrito.png'
 );
+
+ALTER TABLE restaurants
+  ADD COLUMN IF NOT EXISTS image_path TEXT NOT NULL DEFAULT '/paneer-burrito.png';
 
 CREATE TABLE IF NOT EXISTS reviews (
   id SERIAL PRIMARY KEY,

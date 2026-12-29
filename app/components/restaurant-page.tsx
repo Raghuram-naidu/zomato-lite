@@ -9,6 +9,7 @@ type Restaurant = {
   name: string;
   cuisine: string;
   area: string;
+  imagePath: string;
   averageRating: number | null;
   totalReviews: number;
   latestReview: Review | null;
@@ -50,25 +51,22 @@ export default function RestaurantPage({ restaurantId }: { restaurantId: string 
   return (
     <div className="page-wrap">
       <nav className="site-nav" aria-label="Main navigation">
-        <Link className="brand-mark" href="/restaurant/1"><span className="brand-dot" />zomato lite</Link>
+        <Link className="brand-mark" href="/"><span className="brand-dot" />zomato lite</Link>
         <span className="nav-note">A little local love</span>
       </nav>
 
       <main className="shell restaurant-shell">
+        <Link className="back-link" href="/">← All restaurants</Link>
         <header className="restaurant-heading">
           <p className="eyebrow">Restaurant · Ludhiana</p>
           <h1>{restaurant.name}</h1>
           <p className="subheading">{restaurant.cuisine} <span aria-hidden="true">·</span> {restaurant.area}</p>
         </header>
 
-        <section className="food-gallery" aria-label="Food at Ludhiana Burrito">
+        <section className="food-gallery" aria-label={`Food at ${restaurant.name}`}>
           <figure className="food-photo food-photo-main">
-            <Image src="/paneer-burrito.png" alt="Grilled paneer burritos with green chutney and pickled onions" width={1536} height={1024} priority sizes="(max-width: 700px) 100vw, 560px" />
-            <figcaption>Paneer burrito, made fresh</figcaption>
-          </figure>
-          <figure className="food-photo food-photo-side">
-            <Image src="/masala-fries.png" alt="Masala fries with green and creamy chutney" width={1254} height={1254} sizes="(max-width: 700px) 42vw, 210px" />
-            <figcaption>Masala fries &amp; chutney</figcaption>
+            <Image src={restaurant.imagePath} alt={`${restaurant.cuisine} food at ${restaurant.name}`} width={1536} height={1024} priority sizes="(max-width: 700px) 100vw, 560px" />
+            <figcaption>{restaurant.name} · {restaurant.cuisine}</figcaption>
           </figure>
         </section>
 

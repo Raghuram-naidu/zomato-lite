@@ -5,11 +5,12 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
-type RestaurantSummary = { name: string };
+type RestaurantSummary = { name: string; imagePath: string };
 
 export default function ReviewForm({ restaurantId }: { restaurantId: string }) {
   const router = useRouter();
   const [restaurantName, setRestaurantName] = useState('Restaurant review');
+  const [imagePath, setImagePath] = useState('/paneer-burrito.png');
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState('');
   const [error, setError] = useState('');
@@ -19,7 +20,11 @@ export default function ReviewForm({ restaurantId }: { restaurantId: string }) {
     fetch(`/api/restaurants/${encodeURIComponent(restaurantId)}`)
       .then(async (response) => {
         const result = await response.json();
-        if (response.ok) setRestaurantName((result as RestaurantSummary).name);
+        if (response.ok) {
+          const summary = result as RestaurantSummary;
+          setRestaurantName(summary.name);
+          setImagePath(summary.imagePath);
+        }
       })
       .catch(() => undefined);
   }, [restaurantId]);
@@ -50,13 +55,13 @@ export default function ReviewForm({ restaurantId }: { restaurantId: string }) {
   return (
     <div className="page-wrap">
       <nav className="site-nav" aria-label="Main navigation">
-        <Link className="brand-mark" href={`/restaurant/${restaurantId}`}><span className="brand-dot" />zomato lite</Link>
+        <Link className="brand-mark" href="/"><span className="brand-dot" />zomato lite</Link>
         <span className="nav-note">Your table, your story</span>
       </nav>
       <main className="shell review-shell">
         <Link className="back-link" href={`/restaurant/${restaurantId}`}>← Back to restaurant</Link>
         <figure className="review-food-photo">
-          <Image src="/paneer-burrito.png" alt="Freshly grilled paneer burritos" width={1536} height={1024} priority sizes="(max-width: 700px) 100vw, 560px" />
+          <Image src={imagePath} alt={`${restaurantName} food`} width={1536} height={1024} priority sizes="(max-width: 700px) 100vw, 560px" />
         </figure>
         <header className="form-heading">
           <p className="eyebrow">Your experience</p>
