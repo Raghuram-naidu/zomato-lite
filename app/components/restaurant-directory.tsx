@@ -86,7 +86,7 @@ export default function RestaurantDirectory() {
   return <div className="page-wrap">
     <nav className="site-nav" aria-label="Main navigation"><Link className="brand-mark" href="/"><span className="brand-dot" />zomato lite</Link><span className="nav-note">A little local love</span></nav>
     <main className="directory-shell">
-      <header className="directory-intro"><p className="eyebrow">A good place to start</p><h1>Find your next favourite.</h1><p className="subheading">50 neighbourhood restaurants, 150 menu favourites, and honest reviews from diners.</p></header>
+      <header className="directory-intro"><p className="eyebrow">A good place to start</p><h1>Find your next favourite.</h1><p className="subheading">{restaurants.length ? `${restaurants.length} neighbourhood restaurants, ${restaurants.reduce((count, item) => count + item.menuItems.length, 0)} menu favourites` : 'A growing list of neighbourhood restaurants and menu favourites'}, with honest reviews from diners.</p></header>
       <section className="discovery-tools" aria-label="Find food">
         <label className="search-box"><span aria-hidden="true">⌕</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search dishes, restaurants, cuisines…" aria-label="Search dishes and restaurants" />{search && <button type="button" aria-label="Clear search" onClick={() => setSearch('')}>×</button>}</label>
         <div className="category-tabs" role="tablist" aria-label="Food categories">{categories.map((item) => <button type="button" role="tab" aria-selected={category === item} className={category === item ? 'active' : ''} key={item} onClick={() => { setCategory(item); setSubcategory('All'); }}>{item}</button>)}</div>
