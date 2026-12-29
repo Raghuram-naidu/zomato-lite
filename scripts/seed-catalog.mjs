@@ -112,7 +112,7 @@ function uniqueFoodPhoto(name, cuisine) {
   for (const category of [preferred, ...fallbackImageCategories.filter((item) => item !== preferred)]) {
     if (imageIndexes[category] < imageCounts[category]) {
       imageIndexes[category] += 1;
-      return `https://foodish-api.com/images/${category}/${category}${imageIndexes[category]}.jpg`;
+      return `https://raw.githubusercontent.com/surhud004/Foodish/main/public/assets/images/${category}/${category}${imageIndexes[category]}.jpg`;
     }
   }
   throw new Error('The unique food photo catalog is full.');
