@@ -1,4 +1,4 @@
-import { createRecoveryCode, createSession, hashPassword, hashToken, sql } from '@/lib/auth';
+import { createRecoveryCode, hashPassword, hashToken, sql } from '@/lib/auth';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -23,8 +23,7 @@ export async function POST(request: Request) {
     const rows = await sql`INSERT INTO users (name, gender, username, password_salt, password_hash, recovery_hash)
       VALUES (${name}, ${gender}, ${username}, ${credentials.salt}, ${credentials.hash}, ${hashToken(recoveryCode)})
       RETURNING id, name, username, gender`;
-    const cookie = await createSession(Number(rows[0].id), request);
-    return Response.json({ user: rows[0], recoveryCode }, { status: 201, headers: { 'Set-Cookie': cookie } });
+    return Response.json({ user: rows[0], recoveryCode }, { status: 201 });
   } catch (error) {
     if (error && typeof error === 'object' && 'code' in error && error.code === '23505') return Response.json({ error: 'That username is already taken. Please try some other username.' }, { status: 409 });
     return Response.json({ error: 'Could not create your account right now.' }, { status: 500 });

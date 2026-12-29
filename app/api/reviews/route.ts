@@ -1,11 +1,12 @@
-import { neon } from '@neondatabase/serverless';
+import { currentUser, sql } from '@/lib/auth';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const sql = neon(process.env.DATABASE_URL!);
 
 export async function POST(request: Request) {
+  const user = await currentUser(request);
+  if (!user) return Response.json({ error: 'Please sign up and log in before adding a review.' }, { status: 401 });
   let body: unknown;
   try {
     body = await request.json();
@@ -39,8 +40,8 @@ export async function POST(request: Request) {
   }
 
   const inserted = await sql`
-    INSERT INTO reviews (restaurant_id, rating, comment)
-    VALUES (${id}, ${Number(rating)}, ${comment.trim()})
+    INSERT INTO reviews (restaurant_id, rating, comment, reviewer_username)
+    VALUES (${id}, ${Number(rating)}, ${comment.trim()}, ${user.username})
     RETURNING id
   `;
 

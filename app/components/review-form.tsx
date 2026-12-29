@@ -15,6 +15,8 @@ export default function ReviewForm({ restaurantId }: { restaurantId: string }) {
   const [comment, setComment] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [reviewer, setReviewer] = useState('');
+  const [checkingLogin, setCheckingLogin] = useState(true);
 
   useEffect(() => {
     fetch(`/api/restaurants/${encodeURIComponent(restaurantId)}`)
@@ -27,7 +29,14 @@ export default function ReviewForm({ restaurantId }: { restaurantId: string }) {
         }
       })
       .catch(() => undefined);
+    fetch('/api/auth/session')
+      .then((response) => response.json())
+      .then((result) => setReviewer(typeof result.user?.username === 'string' ? result.user.username : ''))
+      .catch(() => setReviewer(''))
+      .finally(() => setCheckingLogin(false));
   }, [restaurantId]);
+
+  const returnTo = `/review/${encodeURIComponent(restaurantId)}`;
 
   async function submitReview(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -52,6 +61,14 @@ export default function ReviewForm({ restaurantId }: { restaurantId: string }) {
     }
   }
 
+  if (checkingLogin) return <main className="shell"><p className="muted">Checking your sign-in…</p></main>;
+
+  if (!reviewer) return <div className="page-wrap">
+    <nav className="site-nav" aria-label="Main navigation"><Link className="brand-mark" href="/"><span className="brand-dot" />zomato lite</Link><span className="nav-note">Your table, your story</span></nav>
+    <main className="shell review-gate"><Link className="back-link" href={`/restaurant/${restaurantId}`}>← Back to {restaurantName}</Link><div className="review-gate-card"><span className="auth-star">✦</span><p className="eyebrow">A voice at the table</p><h1>Reviews are better with a name.</h1><p>Make an account, then log in to share your experience at <strong>{restaurantName}</strong>.</p><Link className="button" href={`/signup?returnTo=${encodeURIComponent(returnTo)}`}>Sign up to review <span aria-hidden="true">↗</span></Link><p className="review-gate-login">Already have an account? <Link href={`/login?returnTo=${encodeURIComponent(returnTo)}`}>Log in</Link></p></div></main>
+    <footer className="site-footer">Good food. Honest reviews. Close to home.</footer>
+  </div>;
+
   return (
     <div className="page-wrap">
       <nav className="site-nav" aria-label="Main navigation">
@@ -67,6 +84,7 @@ export default function ReviewForm({ restaurantId }: { restaurantId: string }) {
           <p className="eyebrow">Your experience</p>
           <h1>{restaurantName}</h1>
           <p className="subheading">A few words can help the next diner.</p>
+          <p className="reviewing-as">Posting as <strong>@{reviewer}</strong></p>
         </header>
 
         <form className="review-form" onSubmit={submitReview}>

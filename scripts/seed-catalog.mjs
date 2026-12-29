@@ -90,6 +90,7 @@ const reviews = [
   'Really enjoyed the spices and the generous serving.',
   'A nice place to share a meal with friends.',
 ];
+const reviewerNames = ['Aarav S.', 'Meera K.', 'Kabir M.', 'Riya P.', 'Dev A.', 'Ananya R.', 'Ishaan D.', 'Simran J.', 'Arjun B.', 'Tara N.'];
 const originals = [
   [1, 'Indian'], [2, 'Punjabi'], [3, 'Street Food'], [4, 'North Indian'],
   [5, 'South Indian'], [6, 'Indian'], [7, 'Indian'],
@@ -125,12 +126,18 @@ for (let i = 0; i < definitions.length; i += 1) {
   }
   for (let j = 0; j < 2; j += 1) {
     await sql`
-      INSERT INTO reviews (restaurant_id, rating, comment)
-      SELECT ${id}, ${j === 0 ? 5 : 4}, ${reviews[(i + j) % reviews.length]}
+      INSERT INTO reviews (restaurant_id, rating, comment, reviewer_username)
+      SELECT ${id}, ${j === 0 ? 5 : 4}, ${reviews[(i + j) % reviews.length]}, ${reviewerNames[(i + j) % reviewerNames.length]}
       WHERE NOT EXISTS (SELECT 1 FROM reviews WHERE restaurant_id = ${id} AND comment = ${reviews[(i + j) % reviews.length]})
     `;
   }
 }
+
+await sql`UPDATE reviews SET reviewer_username = CASE MOD(id, 10)
+  WHEN 0 THEN 'Aarav S.' WHEN 1 THEN 'Meera K.' WHEN 2 THEN 'Kabir M.' WHEN 3 THEN 'Riya P.'
+  WHEN 4 THEN 'Dev A.' WHEN 5 THEN 'Ananya R.' WHEN 6 THEN 'Ishaan D.' WHEN 7 THEN 'Simran J.'
+  WHEN 8 THEN 'Arjun B.' ELSE 'Tara N.' END
+  WHERE reviewer_username IS NULL`;
 
 await sql`SELECT setval(pg_get_serial_sequence('restaurants', 'id'), GREATEST((SELECT COALESCE(MAX(id), 1) FROM restaurants), 1), true)`;
 await sql`SELECT setval(pg_get_serial_sequence('reviews', 'id'), GREATEST((SELECT COALESCE(MAX(id), 1) FROM reviews), 1), true)`;

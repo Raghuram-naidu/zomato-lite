@@ -11,9 +11,11 @@ const copy = {
   forgot: { eyebrow: 'A fresh start', title: 'Your table is still yours.', quote: '“Every good story deserves another serving.”', heading: 'Reset your password', description: 'Use the recovery code you saved when you signed up.', button: 'Set new password' },
 };
 
-export default function AuthForm({ mode }: { mode: Mode }) {
+export default function AuthForm({ mode, returnTo = '/' }: { mode: Mode; returnTo?: string }) {
   const router = useRouter();
   const words = copy[mode];
+  const destination = returnTo.startsWith('/') && !returnTo.startsWith('//') ? returnTo : '/';
+  const loginHref = `/login?returnTo=${encodeURIComponent(destination)}`;
   const [name, setName] = useState('');
   const [gender, setGender] = useState('');
   const [username, setUsername] = useState('');
@@ -36,7 +38,7 @@ export default function AuthForm({ mode }: { mode: Mode }) {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? 'Something went wrong. Please try again.');
       if (typeof result.recoveryCode === 'string') setNewRecoveryCode(result.recoveryCode);
-      else router.push('/');
+      else router.push(destination);
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Something went wrong. Please try again.'); }
     finally { setBusy(false); }
   }
@@ -51,7 +53,7 @@ export default function AuthForm({ mode }: { mode: Mode }) {
     <section className="auth-layout">
       <div className="auth-story"><span className="auth-orbit orbit-one" /><span className="auth-orbit orbit-two" /><p className="eyebrow">{words.eyebrow}</p><h1>{words.title}</h1><div className="auth-quote"><span aria-hidden="true">“</span><p>{words.quote.replace(/[“”]/g, '')}</p><small>— A note from the neighbourhood</small></div><div className="auth-story-foot"><span className="auth-star">✦</span><span>Find it. Taste it. Tell a friend.</span></div></div>
       <div className="auth-card-wrap"><div className="auth-card"><Link className="auth-back" href="/">← Back to restaurants</Link>
-        {newRecoveryCode ? <div className="recovery-success"><span className="success-mark">✓</span><p className="eyebrow">Keep this somewhere safe</p><h2>{mode === 'signup' ? 'Your account is ready.' : 'Password updated.'}</h2><p>{mode === 'signup' ? 'This one-time recovery code is the only way to reset your password without email.' : 'Your old recovery code has been replaced. Save this new one for next time.'}</p><div className="recovery-code">{newRecoveryCode}</div><button type="button" className="button auth-submit" onClick={copyCode}>{copied ? 'Copied!' : 'Copy recovery code'}</button><Link className="auth-continue" href="/">Continue to restaurants <span aria-hidden="true">→</span></Link></div> : <>
+        {newRecoveryCode ? <div className="recovery-success"><span className="success-mark">✓</span><p className="eyebrow">Keep this somewhere safe</p><h2>{mode === 'signup' ? 'Your account is ready.' : 'Password updated.'}</h2><p>{mode === 'signup' ? 'Save this one-time recovery code. Next, log in with your new username and password to continue.' : 'Your old recovery code has been replaced. Save this new one for next time.'}</p><div className="recovery-code">{newRecoveryCode}</div><button type="button" className="button auth-submit" onClick={copyCode}>{copied ? 'Copied!' : 'Copy recovery code'}</button><Link className="auth-continue" href={mode === 'signup' ? loginHref : destination}>{mode === 'signup' ? 'Continue to log in' : 'Continue'} <span aria-hidden="true">→</span></Link></div> : <>
           <header className="auth-heading"><p className="eyebrow">Zomato Lite account</p><h2>{words.heading}</h2><p>{words.description}</p></header>
           <form className="auth-form" onSubmit={submit}>
             {mode === 'signup' && <><label htmlFor="name">Name</label><input id="name" autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} placeholder="Your name" minLength={2} maxLength={80} required /><label htmlFor="gender">Gender</label><select id="gender" value={gender} onChange={(event) => setGender(event.target.value)} required><option value="" disabled>Choose an option</option><option>Woman</option><option>Man</option><option>Non-binary</option><option>Prefer not to say</option></select></>}
@@ -62,7 +64,7 @@ export default function AuthForm({ mode }: { mode: Mode }) {
             {error && <p className="notice auth-error" role="alert">{error}</p>}
             <button className="button auth-submit" type="submit" disabled={busy}>{busy ? 'One moment…' : words.button}<span aria-hidden="true">↗</span></button>
           </form>
-          <div className="auth-switch">{mode === 'signup' ? <>Already have an account? <Link href="/login">Log in</Link></> : mode === 'login' ? <>New to the neighbourhood? <Link href="/signup">Create an account</Link><Link className="forgot-link" href="/forgot-password">Forgot password?</Link></> : <>Remember your password? <Link href="/login">Go back to login</Link></>}</div>
+          <div className="auth-switch">{mode === 'signup' ? <>Already have an account? <Link href={loginHref}>Log in</Link></> : mode === 'login' ? <>New to the neighbourhood? <Link href={`/signup?returnTo=${encodeURIComponent(destination)}`}>Create an account</Link><Link className="forgot-link" href={`/forgot-password?returnTo=${encodeURIComponent(destination)}`}>Forgot password?</Link></> : <>Remember your password? <Link href={loginHref}>Go back to login</Link></>}</div>
         </>}
       </div></div>
     </section>

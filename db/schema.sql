@@ -14,8 +14,11 @@ CREATE TABLE IF NOT EXISTS reviews (
   restaurant_id INTEGER NOT NULL REFERENCES restaurants(id),
   rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
   comment TEXT NOT NULL,
+  reviewer_username TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE reviews ADD COLUMN IF NOT EXISTS reviewer_username TEXT;
 
 CREATE TABLE IF NOT EXISTS menu_items (
   id SERIAL PRIMARY KEY,

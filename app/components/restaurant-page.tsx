@@ -4,7 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 
-type Review = { id: number; rating: number; comment: string; createdAt: string };
+type Review = { id: number; rating: number; comment: string; reviewerUsername: string | null; createdAt: string };
 type MenuItem = { id: number; name: string; category: string; subcategory: string; price: number; isVeg: boolean };
 type Restaurant = {
   name: string; cuisine: string; area: string; imagePath: string; averageRating: number | null;
@@ -39,7 +39,8 @@ function ReviewItem({ review, onChange }: { review: Review; onChange: () => void
     finally { setBusy(false); }
   }
   return <article className="review-item">
-    <div className="review-item-top"><span className="review-stars" aria-label={`${review.rating} out of 5 stars`}>{'★'.repeat(review.rating)}<span className="empty-stars">{'☆'.repeat(5 - review.rating)}</span></span><time dateTime={review.createdAt}>{new Date(review.createdAt).toLocaleDateString()}</time></div>
+    <div className="review-item-top"><span className="review-author">@{review.reviewerUsername || 'diner'}</span><time dateTime={review.createdAt}>{new Date(review.createdAt).toLocaleDateString()}</time></div>
+    <div className="review-rating-row"><span className="review-stars" aria-label={`${review.rating} out of 5 stars`}>{'★'.repeat(review.rating)}<span className="empty-stars">{'☆'.repeat(5 - review.rating)}</span></span></div>
     {editing ? <div className="review-edit"><div className="star-options compact-stars">{[1, 2, 3, 4, 5].map((n) => <button key={n} type="button" className={`star-choice${rating >= n ? ' selected' : ''}`} aria-label={`${n} stars`} onClick={() => setRating(n)}>★</button>)}</div><textarea aria-label="Edit review comment" rows={3} value={comment} onChange={(event) => setComment(event.target.value)} /><div className="review-actions"><button type="button" className="small-action primary" disabled={busy || !comment.trim()} onClick={save}>{busy ? 'Saving…' : 'Save changes'}</button><button type="button" className="small-action" onClick={() => { setEditing(false); setComment(review.comment); setRating(review.rating); }}>Cancel</button></div></div>
       : <><p>{review.comment}</p><div className="review-actions"><button type="button" className="small-action" disabled={busy} onClick={() => setEditing(true)}>Edit</button><button type="button" className="small-action delete-action" disabled={busy} onClick={remove}>Delete</button></div></>}
     {error && <p className="notice" role="alert">{error}</p>}
