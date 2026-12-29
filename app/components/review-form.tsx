@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -47,45 +48,55 @@ export default function ReviewForm({ restaurantId }: { restaurantId: string }) {
   }
 
   return (
-    <main className="shell">
-      <Link className="back-link" href={`/restaurant/${restaurantId}`}>← Back to restaurant</Link>
-      <header className="form-heading">
-        <p className="eyebrow">Your experience</p>
-        <h1>{restaurantName}</h1>
-        <p className="subheading">Leave a thoughtful review.</p>
-      </header>
+    <div className="page-wrap">
+      <nav className="site-nav" aria-label="Main navigation">
+        <Link className="brand-mark" href={`/restaurant/${restaurantId}`}><span className="brand-dot" />zomato lite</Link>
+        <span className="nav-note">Your table, your story</span>
+      </nav>
+      <main className="shell review-shell">
+        <Link className="back-link" href={`/restaurant/${restaurantId}`}>← Back to restaurant</Link>
+        <figure className="review-food-photo">
+          <Image src="/paneer-burrito.png" alt="Freshly grilled paneer burritos" width={1536} height={1024} priority sizes="(max-width: 700px) 100vw, 560px" />
+        </figure>
+        <header className="form-heading">
+          <p className="eyebrow">Your experience</p>
+          <h1>{restaurantName}</h1>
+          <p className="subheading">A few words can help the next diner.</p>
+        </header>
 
-      <form className="review-form" onSubmit={submitReview}>
-        <fieldset className="rating-picker">
-          <legend>Your rating</legend>
-          <div className="star-options">
-            {[1, 2, 3, 4, 5].map((value) => (
-              <button
-                key={value}
-                type="button"
-                className={`star-choice${rating >= value ? ' selected' : ''}`}
-                aria-label={`${value} ${value === 1 ? 'star' : 'stars'}`}
-                aria-pressed={rating === value}
-                onClick={() => setRating(value)}
-              >★</button>
-            ))}
-          </div>
-        </fieldset>
+        <form className="review-form" onSubmit={submitReview}>
+          <fieldset className="rating-picker">
+            <legend>Your rating</legend>
+            <div className="star-options">
+              {[1, 2, 3, 4, 5].map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  className={`star-choice${rating >= value ? ' selected' : ''}`}
+                  aria-label={`${value} ${value === 1 ? 'star' : 'stars'}`}
+                  aria-pressed={rating === value}
+                  onClick={() => setRating(value)}
+                >★</button>
+              ))}
+            </div>
+          </fieldset>
 
-        <label className="comment-label" htmlFor="comment">Your review</label>
-        <textarea
-          id="comment"
-          rows={6}
-          value={comment}
-          onChange={(event) => setComment(event.target.value)}
-          placeholder="What should other diners know?"
-          required
-        />
-        {error && <p className="notice" role="alert">{error}</p>}
-        <button className="button" type="submit" disabled={rating === 0 || comment.trim().length === 0 || submitting}>
-          {submitting ? 'Sending…' : 'Submit review'}
-        </button>
-      </form>
-    </main>
+          <label className="comment-label" htmlFor="comment">Your review</label>
+          <textarea
+            id="comment"
+            rows={6}
+            value={comment}
+            onChange={(event) => setComment(event.target.value)}
+            placeholder="What should other diners know?"
+            required
+          />
+          {error && <p className="notice" role="alert">{error}</p>}
+          <button className="button" type="submit" disabled={rating === 0 || comment.trim().length === 0 || submitting}>
+            {submitting ? 'Sending…' : 'Submit review'}
+          </button>
+        </form>
+      </main>
+      <footer className="site-footer">Good food. Honest reviews. Close to home.</footer>
+    </div>
   );
 }
